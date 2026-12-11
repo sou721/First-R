@@ -40,6 +40,20 @@
 - Apple Vision 向けの調整、アプリアイコン（Flutter の初期アイコンのまま）。
 - お問い合わせ先は仮のアドレス（`lib/screens/settings_screen.dart` の `kSupportEmail`）です。公開前に差し替えてください。
 
+## iPhone の Safari で開いてホーム画面に追加する
+
+Web 版を `docs/` に書き出してあります。GitHub Pages で公開すると、Safari から URL で開けます。
+
+1. GitHub のリポジトリで **Settings → Pages** を開く
+2. **Build and deployment** の Source を「Deploy from a branch」にし、Branch で `claude/wonderful-allen-dod5eu`、フォルダで `/docs` を選んで Save
+3. 1〜2分後に `https://sou721.github.io/First-R/` を iPhone の Safari で開く
+4. 共有ボタン →「ホーム画面に追加」
+
+- GitHub Pages は1つのリポジトリにつき1サイトです。別のブランチ（ケッペン気候区分クイズなど）を公開している場合、そのサイトはこのアプリに置き換わります。
+- 予定などのデータは、その端末のブラウザ内に保存されます。Safari で開いたときとホーム画面から開いたときでは保存場所が別になるため、ホーム画面に追加してからはホーム画面のアイコンから使ってください。
+- Web 版では通知は届きません（iOS / Android アプリ版で利用できます）。
+- アプリを直したら `tool/build_pages.sh` を実行して `docs/` を作り直し、コミットしてください。
+
 ## 開発環境・実行方法
 
 Flutter 3.50 系（Dart 3.14）で開発・確認しています。
