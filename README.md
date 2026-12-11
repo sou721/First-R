@@ -1,1 +1,73 @@
-# First-R
+# まるっと一日 / Day Circle
+
+1日24時間を円グラフ（時計の文字盤）で表し、予定を色分けした扇形で管理するスケジュールアプリです。
+「一日予定表クローン 開発仕様書」をもとに、**Flutter**（iOS / iPadOS / Android / macOS / Web）で実装しています。
+
+> 仕様書の注意書きにならい、アプリ名・配色・名言の文章などは本アプリ独自のものを使っています。
+
+## 実装した機能（仕様書との対応）
+
+| 仕様書 | 内容 | 実装 |
+| --- | --- | --- |
+| 2-1 円グラフでの予定管理 | 24時間の円グラフ、0時が真上・時計回り、空き時間は薄いグレー、0・3・6…21時の目盛り、大きい扇形だけ予定名を表示 | `lib/widgets/clock_chart.dart` |
+| | 空き時間をタップ → その時刻から新規作成（5分単位に丸め）／予定をタップ → 編集 | 同上 |
+| | 「+」ボタンから追加（今日なら現在時刻以降の最初の空き時間を初期値に） | `lib/screens/home_screen.dart` |
+| | 予定名は自由入力、色は 120 色から選択、時刻は 5 分単位 | `lib/screens/event_editor.dart`, `lib/palette.dart` |
+| | 予定名の履歴（最大100件、古いものから削除）、履歴バーから円グラフへドラッグ＆ドロップで1時間の予定を作成 | `lib/store.dart`, `home_screen.dart` |
+| | 長押しで移動モード、円の外で離すと確認のうえ削除（「元に戻す」付き） | `clock_chart.dart` |
+| | 前日の予定をコピー | ホームの「…」メニュー |
+| 2-2 合計 | 1日／7日間／30日間で予定名ごとの合計時間・割合・1日平均 | `lib/screens/totals_screen.dart` |
+| 2-3 推移 | 1か月の積み上げ棒グラフ、予定名で絞り込み、日をタップするとその日の内訳 | `lib/screens/trends_screen.dart` |
+| | 1年の振り返り（年間ランキング・月ごとの推移） | `lib/screens/year_review_screen.dart` |
+| 2-4 一覧表示 | その日の予定を時刻順に（スワイプで削除） | `lib/screens/day_list_screen.dart` |
+| 2-5〜2-8 日記・目標・ToDo | ノートタブで切り替え。ToDo は完了チェック・並べ替え・削除、目標は期限付き | `lib/screens/notes_screen.dart` |
+| 2-7 テンプレート | 表示中の日をテンプレート保存、別の日に「置き換え」または「空き時間に追加」で適用 | `lib/screens/templates_screen.dart` |
+| 2-9 通知 | 予定の開始時に通知（保存・変更・削除のたびに再登録、直近から最大64件）、名言通知（時刻設定可・日替わり） | `lib/notifications.dart`, `lib/quotes.dart` |
+| 2-11 カレンダー | 月表示で各日に小さな円グラフ、タップでその日へ | `lib/screens/calendar_screen.dart` |
+| | ヘルプ、お問い合わせ | `lib/screens/settings_screen.dart` |
+| 3 画面構成 | 下部5タブ（ホーム・合計・推移・ノート・設定）。iPad 横画面など広い画面では左レール＋円グラフの右に一覧 | `lib/main.dart` |
+| 4 データ構造 | Event / HistoryItem / Template / DiaryEntry / Goal / Todo / Settings。時刻は0時からの分（0〜1440） | `lib/models.dart` |
+| | 日付をまたぐ予定（例 23:00〜7:00）は「当日23:00〜24:00」「翌日0:00〜7:00」の2件に分けて保存 | `lib/logic.dart` |
+| 5-3 重なりチェック | 重なる場合は保存しない方針（相手の予定名と時間を表示） | `lib/logic.dart`, `lib/store.dart` |
+| 5-7 多言語化 | 日本語・英語（端末の設定に合わせる／手動切り替え）。日付表記は言語に合わせる | `lib/l10n.dart` |
+
+データは端末内（SharedPreferences）に JSON で保存します。
+
+## まだ実装していないもの
+
+- **ホーム画面・ロック画面ウィジェット**（仕様書 2-10 / 5-6）：iOS の WidgetKit（Swift）と Android の AppWidget のネイティブ実装が必要です。`home_widget` パッケージで円グラフの画像と予定一覧を共有する形を想定しています。
+- **日本語・英語以外の8言語**（中国語簡体・繁体、フランス語、ドイツ語、韓国語、ポルトガル語、ロシア語、スペイン語）：`lib/l10n.dart` の `_strings` に言語を追加し、`supportedLanguageCodes` に加えれば対応できます。
+- Apple Vision 向けの調整、アプリアイコン（Flutter の初期アイコンのまま）。
+- お問い合わせ先は仮のアドレス（`lib/screens/settings_screen.dart` の `kSupportEmail`）です。公開前に差し替えてください。
+
+## 開発環境・実行方法
+
+Flutter 3.50 系（Dart 3.14）で開発・確認しています。
+
+```bash
+flutter pub get
+flutter run              # 接続中の端末・シミュレーターで起動
+flutter run -d chrome    # ブラウザで起動
+flutter test             # テスト（ロジック・保存処理・画面操作）
+```
+
+- iOS：`ios/Runner.xcworkspace` を Xcode で開き、署名チームを設定してから実行してください。通知の許可は設定タブで通知をオンにしたときに求めます。
+- Android：通知の予約のため、core library desugaring と通知用レシーバーを設定済みです。
+
+## ファイル構成
+
+```
+lib/
+  main.dart                アプリ本体、5タブ（広い画面ではナビゲーションレール）
+  models.dart              データモデル
+  logic.dart               角度⇔時刻の変換、重なり、日付またぎの分割、集計
+  store.dart               状態管理と保存
+  l10n.dart                画面の文字列（日本語・英語）
+  notifications.dart       予定開始・名言のローカル通知
+  palette.dart / quotes.dart
+  widgets/clock_chart.dart       24時間の円グラフ（描画とタップ・長押し・ドロップ）
+  widgets/stacked_bar_chart.dart 積み上げ棒グラフ
+  screens/                 各画面
+test/
+  logic_test.dart / store_test.dart / widget_test.dart
+```
