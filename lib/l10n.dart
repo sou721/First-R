@@ -109,6 +109,29 @@ const Map<String, Map<String, String>> _strings = {
     'hours': '{h}時間',
     'hoursMinutes': '{h}時間{m}分',
     'minutes': '{m}分',
+    'dataSection': 'データ',
+    'importEvents': '予定を取り込む',
+    'exportEvents': '予定を書き出す',
+    'importHelp': '1行に1件ずつ「日付 開始-終了 予定名」の形で貼り付けてください。時刻は5分単位です。終了が開始より前（例 23:00-07:00）なら翌日までの予定になります。色は、履歴に同じ予定名があればその色、なければ自動で選びます。',
+    'importHint': '2026-12-14 07:00-07:30 朝ごはん\n2026-12-14 09:00-12:00 仕事\n2026-12-14 23:00-07:00 睡眠',
+    'paste': '貼り付け',
+    'doImport': '取り込む',
+    'importedN': '{n}件を取り込みました',
+    'skippedN': '{n}行は取り込みませんでした',
+    'nothingToImport': '取り込める行がありません',
+    'lineN': '{n}行目',
+    'reasonFormat': '「日付 開始-終了 予定名」の形になっていません',
+    'reasonInvalidDate': '存在しない日付です',
+    'reasonInvalidTime': '存在しない時刻です',
+    'reasonNotStep': '時刻が5分単位ではありません',
+    'reasonZeroLength': '開始と終了が同じです',
+    'reasonOverlap': '「{title}」（{date} {range}）と重なっています',
+    'reasonOverlapPlain': '既存の予定と重なっています',
+    'keepSkipped': '取り込まなかった行だけ残す',
+    'from': '開始日',
+    'to': '終了日',
+    'copy': 'コピー',
+    'exportEmpty': 'この期間の予定はありません',
     'helpBody': '''■ 予定を追加する
 ・円グラフの空いている所をタップすると、その時刻から予定を作れます。
 ・右下の「+」ボタンからも追加できます。
@@ -129,7 +152,12 @@ const Map<String, Map<String, String>> _strings = {
 ■ その他
 ・ノートタブで日記・目標・ToDoを管理できます。
 ・よく使う1日の流れはテンプレートとして保存し、別の日に適用できます。
-・前日と同じ予定は、ホームの「…」メニューの「前日の予定をコピー」で追加できます。''',
+・前日と同じ予定は、ホームの「…」メニューの「前日の予定をコピー」で追加できます。
+
+■ テキストで取り込む・書き出す
+・設定タブの「予定を取り込む」に、1行1件で貼り付けます。例：2026-12-14 07:00-07:30 朝ごはん
+・既存の予定と重なる行は取り込まず、結果に行番号と理由を表示します。
+・「予定を書き出す」では、選んだ期間の予定を同じ形式で表示し、コピーできます。''',
   },
   'en': {
     'appName': 'Day Circle',
@@ -234,6 +262,29 @@ const Map<String, Map<String, String>> _strings = {
     'hours': '{h}h',
     'hoursMinutes': '{h}h {m}m',
     'minutes': '{m}m',
+    'dataSection': 'Data',
+    'importEvents': 'Import events',
+    'exportEvents': 'Export events',
+    'importHelp': 'Paste one event per line as "date start-end title". Times use 5-minute steps. If the end is before the start (e.g. 23:00-07:00), the event runs into the next day. A title already in your history keeps its color; new titles get one automatically.',
+    'importHint': '2026-12-14 07:00-07:30 Breakfast\n2026-12-14 09:00-12:00 Work\n2026-12-14 23:00-07:00 Sleep',
+    'paste': 'Paste',
+    'doImport': 'Import',
+    'importedN': 'Imported {n} events',
+    'skippedN': '{n} lines were not imported',
+    'nothingToImport': 'Nothing to import',
+    'lineN': 'Line {n}',
+    'reasonFormat': 'Not in the "date start-end title" format',
+    'reasonInvalidDate': 'That date does not exist',
+    'reasonInvalidTime': 'That time does not exist',
+    'reasonNotStep': 'Times must be in 5-minute steps',
+    'reasonZeroLength': 'Start and end are the same',
+    'reasonOverlap': 'Overlaps with "{title}" ({date} {range})',
+    'reasonOverlapPlain': 'Overlaps with an existing event',
+    'keepSkipped': 'Keep only the lines not imported',
+    'from': 'From',
+    'to': 'To',
+    'copy': 'Copy',
+    'exportEmpty': 'No events in this period',
     'helpBody': '''■ Adding events
 • Tap a free part of the chart to create an event starting at that time.
 • You can also use the "+" button.
@@ -254,7 +305,12 @@ const Map<String, Map<String, String>> _strings = {
 ■ More
 • Keep a diary, goals and to-dos in the Notes tab.
 • Save a typical day as a template and apply it to other days.
-• Use "Copy previous day's events" in the Home "…" menu to repeat yesterday.''',
+• Use "Copy previous day's events" in the Home "…" menu to repeat yesterday.
+
+■ Importing and exporting text
+• In Settings, "Import events" takes one event per line, e.g. 2026-12-14 07:00-07:30 Breakfast
+• Lines that overlap existing events are not imported; the result lists them with line numbers and reasons.
+• "Export events" shows the chosen period in the same format, ready to copy.''',
   },
 };
 

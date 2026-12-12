@@ -38,5 +38,20 @@ List<String> _buildPalette() {
   return out;
 }
 
+/// 取り込み時の自動の色：見分けやすい中間の明るさ（パレットの4・5・6行目）を、色相が散らばる順に並べたもの
+final List<String> kAutoColors = [
+  for (final row in const [4, 3, 5])
+    for (final col in const [8, 0, 5, 2, 10, 6, 1, 9, 4, 11, 7, 3]) kPalette[row * kPaletteColumns + col],
+];
+
+/// 実行環境によらず同じ値になる文字列のハッシュ（String.hashCode は保証されないため）
+int stableHash(String s) {
+  var h = 0;
+  for (final c in s.codeUnits) {
+    h = (h * 31 + c) & 0x7FFFFFFF;
+  }
+  return h;
+}
+
 /// 背景色に対して読みやすい文字色
 Color onColor(Color bg) => bg.computeLuminance() > 0.5 ? const Color(0xDD000000) : const Color(0xFFFFFFFF);

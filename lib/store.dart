@@ -8,6 +8,8 @@ import 'package:uuid/uuid.dart';
 
 import 'logic.dart';
 import 'models.dart';
+import 'palette.dart';
+import 'schedule_text.dart';
 
 const int kMaxHistory = 100;
 const _uuid = Uuid();
@@ -89,7 +91,15 @@ class AppStore extends ChangeNotifier {
   void _saveList(String key, List<dynamic> list) =>
       _prefs.setString(key, jsonEncode(list.map((e) => e.toJson()).toList()));
 
+  /// 一括処理中は保存と通知をまとめて最後に1回だけ行う
+  int _batchDepth = 0;
+  bool _batchDirty = false;
+
   void _eventsChanged() {
+    if (_batchDepth > 0) {
+      _batchDirty = true;
+      return;
+    }
     _saveEvents();
     notifyListeners();
     onScheduleChanged?.call();
@@ -186,6 +196,62 @@ class AppStore extends ChangeNotifier {
     _events[e.date]?.removeWhere((x) => x.id == e.id);
     _eventsChanged();
   }
+
+  // ------------------------------------------------------------ テキストからの取り込み
+
+  /// 予定名に使う色：履歴に同じ予定名があればその色、なければパレットから自動で選ぶ。
+  /// [taken] はこの取り込みで既に使った色（なるべく重ならないようにする）。
+  String colorForTitle(String title, {Set<String> taken = const {}}) {
+    for (final h in _history) {
+      if (h.title == title) return h.colorHex;
+    }
+    final used = {for (final h in _history) h.colorHex.toUpperCase(), ...taken.map((c) => c.toUpperCase())};
+    final candidates = kAutoColors;
+    final startAt = stableHash(title) % candidates.length;
+    for (var i = 0; i < candidates.length; i++) {
+      final c = candidates[(startAt + i) % candidates.length];
+      if (!used.contains(c.toUpperCase())) return c;
+    }
+    return candidates[startAt];
+  }
+
+  /// 読み取った行を順に取り込む。既存の予定や先に取り込んだ行と重なる行は飛ばす。
+  ImportResult importLines(List<ParsedLine> lines) {
+    final skipped = <SkippedLine>[];
+    final assigned = <String, String>{}; // この取り込みで決めた 予定名 → 色
+    var imported = 0;
+    _batchDepth++;
+    try {
+      for (final l in lines) {
+        final color = assigned[l.title] ?? colorForTitle(l.title, taken: assigned.values.toSet());
+        final r = saveEvent(date: l.date, title: l.title, colorHex: color, start: l.start, end: l.end);
+        if (r.ok) {
+          assigned[l.title] = color;
+          imported++;
+        } else {
+          skipped.add(SkippedLine(l.lineNo, l.raw, SkipReason.overlap, conflict: r.conflict));
+        }
+      }
+    } finally {
+      _batchDepth--;
+    }
+    if (_batchDirty) {
+      _batchDirty = false;
+      _eventsChanged();
+    }
+    return ImportResult(imported, skipped);
+  }
+
+  /// テキストを読み取って取り込む。読めなかった行と重なった行は、行番号順に skipped に入る。
+  ImportResult importText(String text) {
+    final parsed = parseScheduleText(text);
+    final r = importLines(parsed.lines);
+    final skipped = [...parsed.skipped, ...r.skipped]..sort((a, b) => a.lineNo.compareTo(b.lineNo));
+    return ImportResult(r.imported, skipped);
+  }
+
+  /// [from] から [days] 日分の予定をテキストに書き出す
+  String exportText(DateTime from, int days) => formatScheduleText(eventsInRange(from, days));
 
   /// 削除の取り消し用。重なる場合は戻さない。
   SaveResult restoreEvent(Event e) {
@@ -410,6 +476,13 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
     onScheduleChanged?.call();
   }
+}
+
+/// 取り込みの結果
+class ImportResult {
+  final int imported;
+  final List<SkippedLine> skipped;
+  const ImportResult(this.imported, this.skipped);
 }
 
 /// ウィジェットツリーから AppStore を参照するための InheritedNotifier

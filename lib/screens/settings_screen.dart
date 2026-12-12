@@ -10,6 +10,7 @@ import '../notifications.dart';
 import '../store.dart';
 import '../widgets/common.dart';
 import 'event_editor.dart';
+import 'import_export_screen.dart';
 import 'templates_screen.dart';
 
 /// お問い合わせ先。公開前に実際の窓口に差し替えてください。
@@ -114,6 +115,21 @@ class SettingsScreen extends StatelessWidget {
             onTap: () async {
               if (await confirm(context, context.tr('clearHistoryQ'), danger: true)) store.clearHistory();
             },
+          ),
+          header('dataSection'),
+          ListTile(
+            key: const Key('openImport'),
+            leading: const Icon(Icons.file_download_outlined),
+            title: Text(context.tr('importEvents')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ImportScreen())),
+          ),
+          ListTile(
+            key: const Key('openExport'),
+            leading: const Icon(Icons.file_upload_outlined),
+            title: Text(context.tr('exportEvents')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExportScreen())),
           ),
           header('language'),
           RadioGroup<String>(

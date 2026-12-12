@@ -25,6 +25,8 @@
 | 2-9 通知 | 予定の開始時に通知（保存・変更・削除のたびに再登録、直近から最大64件）、名言通知（時刻設定可・日替わり） | `lib/notifications.dart`, `lib/quotes.dart` |
 | 2-11 カレンダー | 月表示で各日に小さな円グラフ、タップでその日へ | `lib/screens/calendar_screen.dart` |
 | | ヘルプ、お問い合わせ | `lib/screens/settings_screen.dart` |
+| 追加機能 | テキストからの一括取り込み（設定 →「予定を取り込む」）。1行1件「2026-12-14 07:00-07:30 朝ごはん」。色は履歴の同名の色、なければパレットから自動。重なる行・読めない行は取り込まず、行番号と理由を表示 | `lib/schedule_text.dart`, `lib/screens/import_export_screen.dart` |
+| | 指定した期間の予定を同じ形式で書き出してコピー（設定 →「予定を書き出す」） | 同上 |
 | 3 画面構成 | 下部5タブ（ホーム・合計・推移・ノート・設定）。iPad 横画面など広い画面では左レール＋円グラフの右に一覧 | `lib/main.dart` |
 | 4 データ構造 | Event / HistoryItem / Template / DiaryEntry / Goal / Todo / Settings。時刻は0時からの分（0〜1440） | `lib/models.dart` |
 | | 日付をまたぐ予定（例 23:00〜7:00）は「当日23:00〜24:00」「翌日0:00〜7:00」の2件に分けて保存 | `lib/logic.dart` |

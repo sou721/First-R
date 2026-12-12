@@ -5,6 +5,7 @@ import 'package:day_circle/main.dart';
 import 'package:day_circle/store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -147,6 +148,66 @@ void main() {
       await tester.pumpAndSettle();
       final e = store.eventsOn(store.selectedKey).single;
       expect((e.title, e.startMinute, e.endMinute), ('運動', 600, 660));
+    });
+  });
+
+  group('テキストの取り込み・書き出し', () {
+    Future<void> openFromSettings(WidgetTester tester, String key) async {
+      await tester.tap(find.text('設定').last);
+      await tester.pumpAndSettle();
+      final tile = find.byKey(Key(key));
+      await tester.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).last);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('設定から貼り付けて取り込み、飛ばした行が結果に出る', (tester) async {
+      final store = await _pump(tester);
+      store.saveEvent(date: '2026-12-14', title: '仕事', colorHex: '#123456', start: 540, end: 720);
+      await tester.pump();
+      await openFromSettings(tester, 'openImport');
+      await tester.enterText(
+        find.byKey(const Key('importField')),
+        '2026-12-14 07:00-07:30 朝ごはん\n2026-12-14 11:00-13:00 打ち合わせ\nメモ',
+      );
+      await tester.tap(find.byKey(const Key('doImport')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1件を取り込みました'), findsOneWidget);
+      expect(find.text('2行は取り込みませんでした'), findsOneWidget);
+      expect(find.text('2行目  2026-12-14 11:00-13:00 打ち合わせ'), findsOneWidget);
+      expect(find.text('「仕事」（2026-12-14 09:00-12:00）と重なっています'), findsOneWidget);
+      expect(find.text('3行目  メモ'), findsOneWidget);
+      expect(store.eventsOn('2026-12-14').map((e) => e.title), ['朝ごはん', '仕事']);
+
+      // 飛ばした行だけを残して直せる
+      await tester.tap(find.text('取り込まなかった行だけ残す'));
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(find.byKey(const Key('importField')));
+      expect(field.controller!.text, '2026-12-14 11:00-13:00 打ち合わせ\nメモ');
+    });
+
+    testWidgets('期間の予定を書き出してコピーできる', (tester) async {
+      final store = await _pump(tester);
+      final day = store.selectedKey;
+      store.saveEvent(date: day, title: '仕事', colorHex: '#123456', start: 540, end: 720);
+      store.saveEvent(date: day, title: '朝ごはん', colorHex: '#654321', start: 420, end: 450);
+      await tester.pump();
+
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+
+      await openFromSettings(tester, 'openExport');
+      final expected = '$day 07:00-07:30 朝ごはん\n$day 09:00-12:00 仕事';
+      expect(tester.widget<SelectableText>(find.byKey(const Key('exportText'))).data, expected);
+      await tester.tap(find.byKey(const Key('copyExport')));
+      await tester.pumpAndSettle();
+      expect(copied, expected);
+      expect(find.text('コピーしました'), findsOneWidget);
     });
   });
 }
