@@ -3,6 +3,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'auto_import.dart';
 import 'l10n.dart';
 import 'notifications.dart';
 import 'screens/home_screen.dart';
@@ -28,8 +29,11 @@ String resolveLanguage(String setting) {
 }
 
 class DayCircleApp extends StatefulWidget {
-  const DayCircleApp({super.key, required this.store});
+  const DayCircleApp({super.key, required this.store, this.scheduleFetcher});
   final AppStore store;
+
+  /// 予定ファイルの読み込み方（テスト用に差し替えられる）。null なら Web 版だけ同じサイトから読む。
+  final ScheduleFetcher? scheduleFetcher;
 
   @override
   State<DayCircleApp> createState() => _DayCircleAppState();
@@ -38,11 +42,48 @@ class DayCircleApp extends StatefulWidget {
 class _DayCircleAppState extends State<DayCircleApp> {
   String get _lang => resolveLanguage(widget.store.settings.language);
 
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  late final AutoImporter _autoImporter;
+  late final AppLifecycleListener _lifecycle;
+  late bool _autoImportOn;
+
   @override
   void initState() {
     super.initState();
     widget.store.onScheduleChanged = () => NotificationService.instance.scheduleRefresh(widget.store, _lang);
     NotificationService.instance.scheduleRefresh(widget.store, _lang);
+
+    // 予定ファイルの自動取り込み：起動時と、アプリに戻ってきたとき
+    _autoImporter = AutoImporter(store: widget.store, fetch: widget.scheduleFetcher);
+    _autoImportOn = widget.store.settings.autoImport;
+    _lifecycle = AppLifecycleListener(onResume: _autoImport, onShow: _autoImport);
+    widget.store.addListener(_onStoreChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoImport(force: true));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    widget.store.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  /// 設定で自動取り込みをオンにしたら、すぐに一度読む
+  void _onStoreChanged() {
+    final on = widget.store.settings.autoImport;
+    if (on && !_autoImportOn) _autoImport(force: true);
+    _autoImportOn = on;
+  }
+
+  Future<void> _autoImport({bool force = false}) async {
+    final r = await _autoImporter.run(force: force);
+    if (r == null || !r.shouldNotify || !mounted) return;
+    _messenger.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(L10n(_lang).t('autoImportResult', {'added': r.added, 'skipped': r.skipped})),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   ThemeData _theme(Brightness b) => ThemeData(
@@ -63,6 +104,7 @@ class _DayCircleAppState extends State<DayCircleApp> {
             child: MaterialApp(
               title: L10n(lang).t('appName'),
               debugShowCheckedModeBanner: false,
+              scaffoldMessengerKey: _messenger,
               theme: _theme(Brightness.light),
               darkTheme: _theme(Brightness.dark),
               locale: Locale(lang),

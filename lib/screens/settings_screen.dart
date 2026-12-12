@@ -9,6 +9,7 @@ import '../models.dart';
 import '../notifications.dart';
 import '../store.dart';
 import '../widgets/common.dart';
+import '../auto_import.dart';
 import 'event_editor.dart';
 import 'import_export_screen.dart';
 import 'templates_screen.dart';
@@ -117,6 +118,14 @@ class SettingsScreen extends StatelessWidget {
             },
           ),
           header('dataSection'),
+          SwitchListTile(
+            key: const Key('autoImportSwitch'),
+            secondary: const Icon(Icons.sync),
+            title: Text(context.tr('autoImport')),
+            subtitle: Text(context.tr(scheduleFileSupported ? 'autoImportDesc' : 'autoImportUnsupported')),
+            value: s.autoImport,
+            onChanged: (v) => store.updateSettings(s.copyWith(autoImport: v)),
+          ),
           ListTile(
             key: const Key('openImport'),
             leading: const Icon(Icons.file_download_outlined),

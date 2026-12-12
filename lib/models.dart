@@ -223,12 +223,16 @@ class AppSettings {
   final int quoteNotifyMinute; // 0時からの分
   final String defaultColorHex;
 
+  /// 同じサイトの schedule.txt を起動時・復帰時に自動で取り込む
+  final bool autoImport;
+
   const AppSettings({
     this.language = 'system',
     this.eventNotify = true,
     this.quoteNotify = false,
     this.quoteNotifyMinute = 7 * 60,
     this.defaultColorHex = '#4A90E2',
+    this.autoImport = true,
   });
 
   AppSettings copyWith({
@@ -237,12 +241,14 @@ class AppSettings {
     bool? quoteNotify,
     int? quoteNotifyMinute,
     String? defaultColorHex,
+    bool? autoImport,
   }) => AppSettings(
     language: language ?? this.language,
     eventNotify: eventNotify ?? this.eventNotify,
     quoteNotify: quoteNotify ?? this.quoteNotify,
     quoteNotifyMinute: quoteNotifyMinute ?? this.quoteNotifyMinute,
     defaultColorHex: defaultColorHex ?? this.defaultColorHex,
+    autoImport: autoImport ?? this.autoImport,
   );
 
   Map<String, dynamic> toJson() => {
@@ -251,6 +257,7 @@ class AppSettings {
     'quoteNotify': quoteNotify,
     'quoteNotifyMinute': quoteNotifyMinute,
     'defaultColorHex': defaultColorHex,
+    'autoImport': autoImport,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -259,5 +266,6 @@ class AppSettings {
     quoteNotify: j['quoteNotify'] as bool? ?? false,
     quoteNotifyMinute: j['quoteNotifyMinute'] as int? ?? 7 * 60,
     defaultColorHex: j['defaultColorHex'] as String? ?? '#4A90E2',
+    autoImport: j['autoImport'] as bool? ?? true,
   );
 }

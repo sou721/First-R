@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -36,6 +37,8 @@ class AppStore extends ChangeNotifier {
   static const _kGoals = 'goals';
   static const _kTodos = 'todos';
   static const _kSettings = 'settings';
+  static const _kAutoImported = 'autoImportedLines';
+  static const _kAutoReportedSkips = 'autoReportedSkips';
 
   /// 日付 → その日の予定
   final Map<String, List<Event>> _events = {};
@@ -45,6 +48,12 @@ class AppStore extends ChangeNotifier {
   final List<Goal> _goals = [];
   final List<Todo> _todos = [];
   AppSettings _settings = const AppSettings();
+
+  /// 自動取り込みで一度取り込んだ行（二度と取り込まない）
+  final Set<String> _autoImported = {};
+
+  /// 前回の自動取り込みで「スキップ」として知らせた行（同じ知らせをくり返さない）
+  Set<String> _autoReportedSkips = {};
 
   DateTime _selectedDate = dateOnly(DateTime.now());
 
@@ -75,6 +84,8 @@ class AppStore extends ChangeNotifier {
     if (d != null) _diary.addAll((jsonDecode(d) as Map<String, dynamic>).cast<String, String>());
     final st = _prefs.getString(_kSettings);
     if (st != null) _settings = AppSettings.fromJson(jsonDecode(st) as Map<String, dynamic>);
+    _autoImported.addAll(_prefs.getStringList(_kAutoImported) ?? const []);
+    _autoReportedSkips = (_prefs.getStringList(_kAutoReportedSkips) ?? const []).toSet();
   }
 
   List<T> _decodeList<T>(String key, T Function(Map<String, dynamic>) f) {
@@ -248,6 +259,51 @@ class AppStore extends ChangeNotifier {
     final r = importLines(parsed.lines);
     final skipped = [...parsed.skipped, ...r.skipped]..sort((a, b) => a.lineNo.compareTo(b.lineNo));
     return ImportResult(r.imported, skipped);
+  }
+
+  // ------------------------------------------------------------ 予定ファイルの自動取り込み
+
+  /// 自動取り込みで記録する行の目印。書式の揺れ（空白・全角など）では変わらないよう、読み取った中身で作る。
+  static String autoImportKey(ParsedLine l) => '${l.date} ${formatHM(l.start)}-${formatHM(l.end)} ${l.title}';
+
+  /// 取り込み済みとして記録している行の数
+  int get autoImportedCount => _autoImported.length;
+
+  /// 予定ファイルの中身を取り込む。
+  /// ・記録済みの行は飛ばす（アプリで消した予定が復活しないように）
+  /// ・取り込めた行は記録する
+  /// ・重なって取り込めなかった行は記録せず、次回また試す（予定が空けば入る）
+  /// ・読めない行・重なった行は「スキップ」として数える
+  AutoImportResult autoImportText(String text) {
+    final parsed = parseScheduleText(text);
+    final fresh = parsed.lines.where((l) => !_autoImported.contains(autoImportKey(l))).toList();
+    final r = importLines(fresh);
+    final skippedNos = {for (final s in r.skipped) s.lineNo};
+    final added = <String>[
+      for (final l in fresh)
+        if (!skippedNos.contains(l.lineNo)) autoImportKey(l),
+    ];
+    if (added.isNotEmpty) {
+      _autoImported.addAll(added);
+      _prefs.setStringList(_kAutoImported, _autoImported.toList());
+    }
+
+    final byNo = {for (final l in fresh) l.lineNo: l};
+    final skipKeys = <String>{
+      for (final s in parsed.skipped) 'line:${s.raw.trim()}',
+      for (final s in r.skipped) autoImportKey(byNo[s.lineNo]!),
+    };
+    // 追加がなく、スキップも前回知らせたものだけなら知らせない
+    final hasNewSkip = skipKeys.any((k) => !_autoReportedSkips.contains(k));
+    if (!setEquals(skipKeys, _autoReportedSkips)) {
+      _autoReportedSkips = skipKeys;
+      _prefs.setStringList(_kAutoReportedSkips, skipKeys.toList());
+    }
+    return AutoImportResult(
+      added: added.length,
+      skipped: skipKeys.length,
+      shouldNotify: added.isNotEmpty || hasNewSkip,
+    );
   }
 
   /// [from] から [days] 日分の予定をテキストに書き出す
@@ -476,6 +532,16 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
     onScheduleChanged?.call();
   }
+}
+
+/// 自動取り込みの結果
+class AutoImportResult {
+  final int added;
+  final int skipped;
+
+  /// 画面に知らせるべきか（新しく追加した、または前回知らせていないスキップがある）
+  final bool shouldNotify;
+  const AutoImportResult({required this.added, required this.skipped, required this.shouldNotify});
 }
 
 /// 取り込みの結果

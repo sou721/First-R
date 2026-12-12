@@ -110,6 +110,10 @@ const Map<String, Map<String, String>> _strings = {
     'hoursMinutes': '{h}時間{m}分',
     'minutes': '{m}分',
     'dataSection': 'データ',
+    'autoImport': '自動取り込み',
+    'autoImportDesc': '起動時とアプリに戻ったときに、サイトの schedule.txt から予定を取り込みます',
+    'autoImportUnsupported': 'Web版（Safariで開いたもの・ホーム画面に追加したもの）で使えます',
+    'autoImportResult': '{added}件追加、{skipped}件スキップ',
     'importEvents': '予定を取り込む',
     'exportEvents': '予定を書き出す',
     'importHelp': '1行に1件ずつ「日付 開始-終了 予定名」の形で貼り付けてください。時刻は5分単位です。終了が開始より前（例 23:00-07:00）なら翌日までの予定になります。色は、履歴に同じ予定名があればその色、なければ自動で選びます。',
@@ -157,7 +161,13 @@ const Map<String, Map<String, String>> _strings = {
 ■ テキストで取り込む・書き出す
 ・設定タブの「予定を取り込む」に、1行1件で貼り付けます。例：2026-12-14 07:00-07:30 朝ごはん
 ・既存の予定と重なる行は取り込まず、結果に行番号と理由を表示します。
-・「予定を書き出す」では、選んだ期間の予定を同じ形式で表示し、コピーできます。''',
+・「予定を書き出す」では、選んだ期間の予定を同じ形式で表示し、コピーできます。
+
+■ 予定ファイルの自動取り込み（Web版）
+・アプリを開いたときと、アプリに戻ってきたときに、サイトの schedule.txt を読み込みます。
+・一度取り込んだ行は記録し、二度と取り込みません（アプリで消した予定は戻りません）。
+・既存の予定と重なる行は取り込まず、予定が空いたら次回取り込みます。
+・設定タブの「自動取り込み」でオン・オフできます。''',
   },
   'en': {
     'appName': 'Day Circle',
@@ -263,6 +273,10 @@ const Map<String, Map<String, String>> _strings = {
     'hoursMinutes': '{h}h {m}m',
     'minutes': '{m}m',
     'dataSection': 'Data',
+    'autoImport': 'Auto import',
+    'autoImportDesc': 'Imports events from the site\'s schedule.txt at launch and when you return to the app',
+    'autoImportUnsupported': 'Available in the web version (opened in a browser or added to the home screen)',
+    'autoImportResult': '{added} added, {skipped} skipped',
     'importEvents': 'Import events',
     'exportEvents': 'Export events',
     'importHelp': 'Paste one event per line as "date start-end title". Times use 5-minute steps. If the end is before the start (e.g. 23:00-07:00), the event runs into the next day. A title already in your history keeps its color; new titles get one automatically.',
@@ -310,7 +324,13 @@ const Map<String, Map<String, String>> _strings = {
 ■ Importing and exporting text
 • In Settings, "Import events" takes one event per line, e.g. 2026-12-14 07:00-07:30 Breakfast
 • Lines that overlap existing events are not imported; the result lists them with line numbers and reasons.
-• "Export events" shows the chosen period in the same format, ready to copy.''',
+• "Export events" shows the chosen period in the same format, ready to copy.
+
+■ Auto import from the schedule file (web version)
+• At launch and whenever you return to the app, the site's schedule.txt is read.
+• Lines already imported are remembered and never imported again, so events you delete stay deleted.
+• Lines that overlap existing events are skipped and tried again next time.
+• Turn it on or off with "Auto import" in Settings.''',
   },
 };
 

@@ -9,7 +9,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<AppStore> _pump(WidgetTester tester, {Map<String, Object> prefs = const {}}) async {
+Future<AppStore> _pump(
+  WidgetTester tester, {
+  Map<String, Object> prefs = const {},
+  Future<String?> Function(Uri url)? scheduleFetcher,
+}) async {
   SharedPreferences.setMockInitialValues({'settings': '{"language":"ja"}', ...prefs});
   await initializeDateFormatting();
   late AppStore store;
@@ -17,7 +21,7 @@ Future<AppStore> _pump(WidgetTester tester, {Map<String, Object> prefs = const {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(DayCircleApp(store: store));
+  await tester.pumpWidget(DayCircleApp(store: store, scheduleFetcher: scheduleFetcher));
   await tester.pumpAndSettle();
   return store;
 }
@@ -208,6 +212,81 @@ void main() {
       await tester.pumpAndSettle();
       expect(copied, expected);
       expect(find.text('コピーしました'), findsOneWidget);
+    });
+  });
+
+  group('予定ファイルの自動取り込み', () {
+    testWidgets('起動時に読み込み、「〇件追加、〇件スキップ」と表示する', (tester) async {
+      final requested = <Uri>[];
+      final store = await _pump(
+        tester,
+        scheduleFetcher: (u) async {
+          requested.add(u);
+          return '# 説明\n2026-12-14 07:00-07:30 朝ごはん\n2026-12-14 09:00-12:00 仕事\nメモ';
+        },
+      );
+      await tester.pumpAndSettle();
+      expect(requested.single.path, 'schedule.txt');
+      expect(find.text('2件追加、1件スキップ'), findsOneWidget);
+      expect(store.eventsOn('2026-12-14').length, 2);
+      // 表示を消してタイマーを残さない
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('アプリに戻ってきたときにも読み込む', (tester) async {
+      var text = '2026-12-14 07:00-07:30 朝ごはん';
+      var calls = 0;
+      final store = await _pump(
+        tester,
+        scheduleFetcher: (u) async {
+          calls++;
+          return text;
+        },
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(calls, 1);
+
+      text = '$text\n2026-12-14 12:00-13:00 昼ごはん';
+      // 時計を進めて、間隔の制限を越えてから戻ってくる
+      await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 11)));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+      expect(find.text('1件追加、0件スキップ'), findsOneWidget);
+      expect(store.eventsOn('2026-12-14').length, 2);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    }, timeout: const Timeout(Duration(seconds: 60)));
+
+    testWidgets('設定タブに「自動取り込み」があり、初期値はオン、オフにすると読み込まない', (tester) async {
+      var calls = 0;
+      final store = await _pump(
+        tester,
+        prefs: {'settings': '{"language":"ja","autoImport":false}'},
+        scheduleFetcher: (u) async {
+          calls++;
+          return '';
+        },
+      );
+      await tester.pumpAndSettle();
+      expect(calls, 0);
+
+      await tester.tap(find.text('設定').last);
+      await tester.pumpAndSettle();
+      final sw = find.byKey(const Key('autoImportSwitch'));
+      await tester.scrollUntilVisible(sw, 200, scrollable: find.byType(Scrollable).last);
+      expect(find.text('自動取り込み'), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(sw).value, isFalse);
+      // オンにするとすぐ読み込む
+      await tester.tap(sw);
+      await tester.pumpAndSettle();
+      expect(store.settings.autoImport, isTrue);
+      expect(calls, 1);
     });
   });
 }
