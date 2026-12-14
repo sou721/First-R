@@ -114,6 +114,31 @@ const Map<String, Map<String, String>> _strings = {
     'autoImportDesc': '起動時とアプリに戻ったときに、サイトの schedule.txt から予定を取り込みます',
     'autoImportUnsupported': 'Web版（Safariで開いたもの・ホーム画面に追加したもの）で使えます',
     'autoImportResult': '{added}件追加、{skipped}件スキップ',
+    'sync': '同期',
+    'syncDesc': 'GitHub の非公開リポジトリ（data.json）を使って、スマホとPCで同じ予定・日記・設定を使えます',
+    'syncRepo': 'リポジトリ（持ち主/名前）',
+    'syncToken': '個人用アクセストークン',
+    'syncTokenHint': 'github_pat_ で始まるトークン',
+    'syncTokenSet': '設定済み（変更するときだけ入力）',
+    'syncTokenNote': 'トークンはこの端末の中だけに保存します。fine-grained トークンで、対象をこのリポジトリだけ、権限を Contents の読み書きだけにしてください。',
+    'syncSave': '保存',
+    'syncSaved': '同期の設定を保存しました',
+    'syncNow': '今すぐ同期',
+    'syncDone': '同期しました',
+    'syncClearToken': 'トークンを削除',
+    'syncClearTokenQ': 'この端末からトークンを削除しますか？（予定などのデータは消えません）',
+    'syncLast': '最後に同期：{time}',
+    'syncNever': 'まだ同期していません',
+    'syncing': '同期中…',
+    'syncErr_notConfigured': 'リポジトリとトークンを入力してください',
+    'syncErr_badRepoName': 'リポジトリ名は「持ち主/名前」の形で入力してください',
+    'syncErr_network': '接続できませんでした。電波のよい所でもう一度お試しください',
+    'syncErr_badToken': 'トークンが正しくないか、期限が切れています',
+    'syncErr_forbidden': 'トークンにこのリポジトリの書き込み権限がないか、回数制限に達しました',
+    'syncErr_repoNotFound': 'リポジトリが見つかりません（名前とトークンの対象を確認してください）',
+    'syncErr_badData': 'リポジトリの data.json を読み取れませんでした（書き換えていません）',
+    'syncErr_conflict': 'ほかの端末と同時に同期したため完了できませんでした。もう一度お試しください',
+    'syncErr_server': 'GitHub でエラーが起きました。しばらくしてからお試しください',
     'importEvents': '予定を取り込む',
     'exportEvents': '予定を書き出す',
     'importHelp': '1行に1件ずつ「日付 開始-終了 予定名」の形で貼り付けてください。時刻は5分単位です。終了が開始より前（例 23:00-07:00）なら翌日までの予定になります。色は、履歴に同じ予定名があればその色、なければ自動で選びます。',
@@ -167,7 +192,13 @@ const Map<String, Map<String, String>> _strings = {
 ・アプリを開いたときと、アプリに戻ってきたときに、サイトの schedule.txt を読み込みます。
 ・一度取り込んだ行は記録し、二度と取り込みません（アプリで消した予定は戻りません）。
 ・既存の予定と重なる行は取り込まず、予定が空いたら次回取り込みます。
-・設定タブの「自動取り込み」でオン・オフできます。''',
+・設定タブの「自動取り込み」でオン・オフできます。
+
+■ GitHub で同期する
+・設定タブの「同期」に、非公開リポジトリの名前と個人用アクセストークンを入れて保存します。
+・起動時、アプリに戻ってきたとき、変更してから数秒後に自動で同期します。
+・2台で同じ予定を変えたときは、あとから変えたほうが残ります。消した予定はほかの端末でも消えます。
+・電波がないときもいつもどおり使えます。次につながったときに同期します。''',
   },
   'en': {
     'appName': 'Day Circle',
@@ -277,6 +308,31 @@ const Map<String, Map<String, String>> _strings = {
     'autoImportDesc': 'Imports events from the site\'s schedule.txt at launch and when you return to the app',
     'autoImportUnsupported': 'Available in the web version (opened in a browser or added to the home screen)',
     'autoImportResult': '{added} added, {skipped} skipped',
+    'sync': 'Sync',
+    'syncDesc': 'Use the same events, diary and settings on your phone and computer through a private GitHub repository (data.json)',
+    'syncRepo': 'Repository (owner/name)',
+    'syncToken': 'Personal access token',
+    'syncTokenHint': 'A token starting with github_pat_',
+    'syncTokenSet': 'Saved (enter only to change it)',
+    'syncTokenNote': 'The token is stored only on this device. Use a fine-grained token limited to this repository with Contents read and write only.',
+    'syncSave': 'Save',
+    'syncSaved': 'Sync settings saved',
+    'syncNow': 'Sync now',
+    'syncDone': 'Synced',
+    'syncClearToken': 'Remove token',
+    'syncClearTokenQ': 'Remove the token from this device? (Your events and other data stay.)',
+    'syncLast': 'Last synced: {time}',
+    'syncNever': 'Not synced yet',
+    'syncing': 'Syncing…',
+    'syncErr_notConfigured': 'Enter the repository and token',
+    'syncErr_badRepoName': 'Enter the repository as "owner/name"',
+    'syncErr_network': 'Could not connect. Try again with a better connection',
+    'syncErr_badToken': 'The token is wrong or has expired',
+    'syncErr_forbidden': 'The token cannot write to this repository, or the rate limit was reached',
+    'syncErr_repoNotFound': 'Repository not found (check the name and the token\'s repository access)',
+    'syncErr_badData': 'Could not read data.json in the repository (it was not changed)',
+    'syncErr_conflict': 'Another device was syncing at the same time. Please try again',
+    'syncErr_server': 'GitHub returned an error. Please try again later',
     'importEvents': 'Import events',
     'exportEvents': 'Export events',
     'importHelp': 'Paste one event per line as "date start-end title". Times use 5-minute steps. If the end is before the start (e.g. 23:00-07:00), the event runs into the next day. A title already in your history keeps its color; new titles get one automatically.',
@@ -330,7 +386,13 @@ const Map<String, Map<String, String>> _strings = {
 • At launch and whenever you return to the app, the site's schedule.txt is read.
 • Lines already imported are remembered and never imported again, so events you delete stay deleted.
 • Lines that overlap existing events are skipped and tried again next time.
-• Turn it on or off with "Auto import" in Settings.''',
+• Turn it on or off with "Auto import" in Settings.
+
+■ Syncing with GitHub
+• In Settings, enter a private repository name and a personal access token under "Sync", then save.
+• Syncs at launch, when you return to the app, and a few seconds after each change.
+• If both devices change the same event, the later change wins. Deleted events are deleted on the other device too.
+• Works offline as usual; changes sync the next time you are connected.''',
   },
 };
 

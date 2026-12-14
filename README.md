@@ -28,13 +28,14 @@
 | 追加機能 | テキストからの一括取り込み（設定 →「予定を取り込む」）。1行1件「2026-12-14 07:00-07:30 朝ごはん」。色は履歴の同名の色、なければパレットから自動。重なる行・読めない行は取り込まず、行番号と理由を表示 | `lib/schedule_text.dart`, `lib/screens/import_export_screen.dart` |
 | | 指定した期間の予定を同じ形式で書き出してコピー（設定 →「予定を書き出す」） | 同上 |
 | | 予定ファイルの自動取り込み（Web版）。起動時とアプリに戻ったときに `docs/schedule.txt` を読み込む（URL に時刻を付け no-store で取得、service worker は登録しない）。一度取り込んだ行は記録して二度と取り込まない。設定 →「自動取り込み」でオン・オフ（初期値オン） | `lib/auto_import.dart`, `lib/store.dart` |
+| | GitHub の非公開リポジトリ（`data.json`）を使った同期。予定・日記・目標・ToDo・テンプレート・履歴・設定・「取り込み済み」の記録を、スマホとPCで共有。起動時・アプリに戻ったとき・変更の数秒後に同期。項目ごとに ID と更新時刻を持ち、新しいほうを残す。消した項目は「削除済み」の印で、ほかの端末でも消える | `lib/sync/`, `lib/store_sync.dart`, `lib/screens/sync_section.dart` |
 | 3 画面構成 | 下部5タブ（ホーム・合計・推移・ノート・設定）。iPad 横画面など広い画面では左レール＋円グラフの右に一覧 | `lib/main.dart` |
 | 4 データ構造 | Event / HistoryItem / Template / DiaryEntry / Goal / Todo / Settings。時刻は0時からの分（0〜1440） | `lib/models.dart` |
 | | 日付をまたぐ予定（例 23:00〜7:00）は「当日23:00〜24:00」「翌日0:00〜7:00」の2件に分けて保存 | `lib/logic.dart` |
 | 5-3 重なりチェック | 重なる場合は保存しない方針（相手の予定名と時間を表示） | `lib/logic.dart`, `lib/store.dart` |
 | 5-7 多言語化 | 日本語・英語（端末の設定に合わせる／手動切り替え）。日付表記は言語に合わせる | `lib/l10n.dart` |
 
-データは端末内（SharedPreferences）に JSON で保存します。
+データは端末内（SharedPreferences）に JSON で保存します。同期を設定すると、GitHub の非公開リポジトリにも保存します（下の「スマホとPCで同期する」）。
 
 ## まだ実装していないもの
 
@@ -72,6 +73,25 @@ flutter test             # テスト（ロジック・保存処理・画面操�
 - iOS：`ios/Runner.xcworkspace` を Xcode で開き、署名チームを設定してから実行してください。通知の許可は設定タブで通知をオンにしたときに求めます。
 - Android：通知の予約のため、core library desugaring と通知用レシーバーを設定済みです。
 
+## スマホとPCで同期する（GitHub の非公開リポジトリ）
+
+1. GitHub で**非公開**のリポジトリ `dayc-data` を作る（中身は空でよい。`data.json` はアプリが作ります）
+2. GitHub の **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**
+   - Repository access：**Only select repositories** で `dayc-data` だけを選ぶ
+   - Permissions：**Contents** を **Read and write**（ほかは付けない）
+   - 有効期限は短めにして、切れたら作り直すのがおすすめです
+3. アプリの 設定 →「データ」→「同期」に、リポジトリ（`sou721/dayc-data`）とトークンを入れて「保存」
+4. もう1台でも同じリポジトリとトークン（または別に作ったトークン）を入れて「保存」
+
+- 同期するタイミング：起動時、アプリに戻ってきたとき、変更してから約4秒後、「今すぐ同期」を押したとき。
+- 2台で同じ予定を変えたときは、あとから変えたほうが残ります（端末の時計で比べるので、時計が大きくずれていると逆になることがあります）。消した予定は「削除済み」の印が残り、ほかの端末でも消えます。
+- 初めて同期するときは、端末のデータとリポジトリのデータを合体します。まったく同じ予定・目標・ToDo・テンプレートは1つにまとめ、同じ日の日記が違うときは両方をつなげます。時間が重なる別々の予定は両方残るので、必要なら片方を消してください。
+- 同期に失敗しても端末のデータは消えません。電波がなくても今までどおり使え、次につながったときに同期します。リポジトリの `data.json` が読めない形になっていたら、上書きせずにエラーを表示します。
+- `schedule.txt` の「取り込み済み」の記録も同期するので、2台で同じ行を二重に取り込みません。
+- **トークンはその端末の中（ブラウザの保存領域）にだけ保存し、`data.json` やコード、このリポジトリには入れません。** 画面では伏せ字で、保存後は表示しません。
+- 注意：GitHub Pages の `https://sou721.github.io/` の下にあるサイトはブラウザの保存領域を共有します。同じアカウントで公開しているほかのアプリからもトークンを読める状態なので、トークンは上の手順どおり `dayc-data` の Contents だけに絞ってください。使わなくなったら「トークンを削除」し、GitHub 側でも無効にしてください。
+- Safari で開いたときとホーム画面から開いたときは保存場所が別なので、ホーム画面のアイコンから開いて設定してください。
+
 ## ファイル構成
 
 ```
@@ -80,6 +100,10 @@ lib/
   models.dart              データモデル
   logic.dart               角度⇔時刻の変換、重なり、日付またぎの分割、集計
   store.dart               状態管理と保存
+  store_sync.dart          変更の記録（更新時刻・削除済みの印）と同期結果の当てはめ
+  sync/records.dart        同期データの形とマージ（新しいほうを残す）
+  sync/github_client.dart  GitHub contents API で data.json を読み書き
+  sync/sync_service.dart   同期のタイミング・やり直し・端末だけの設定（トークン）
   l10n.dart                画面の文字列（日本語・英語）
   notifications.dart       予定開始・名言のローカル通知
   palette.dart / quotes.dart
@@ -87,5 +111,5 @@ lib/
   widgets/stacked_bar_chart.dart 積み上げ棒グラフ
   screens/                 各画面
 test/
-  logic_test.dart / store_test.dart / widget_test.dart
+  logic_test.dart / store_test.dart / widget_test.dart / sync_test.dart など
 ```

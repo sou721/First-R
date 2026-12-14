@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import '../auto_import.dart';
 import 'event_editor.dart';
 import 'import_export_screen.dart';
+import 'sync_section.dart';
 import 'templates_screen.dart';
 
 /// お問い合わせ先。公開前に実際の窓口に差し替えてください。
@@ -140,6 +141,8 @@ class SettingsScreen extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExportScreen())),
           ),
+          const Divider(indent: 16, endIndent: 16),
+          const SyncSection(),
           header('language'),
           RadioGroup<String>(
             groupValue: s.language,

@@ -11,6 +11,9 @@ import 'logic.dart';
 import 'models.dart';
 import 'palette.dart';
 import 'schedule_text.dart';
+import 'sync/records.dart';
+
+part 'store_sync.dart';
 
 const int kMaxHistory = 100;
 const _uuid = Uuid();
@@ -30,6 +33,9 @@ class AppStore extends ChangeNotifier {
 
   final SharedPreferences _prefs;
 
+  /// 端末の中の保存先（同期の設定などもここに置く。同期データには入らない）
+  SharedPreferences get prefs => _prefs;
+
   static const _kEvents = 'events';
   static const _kHistory = 'history';
   static const _kTemplates = 'templates';
@@ -39,6 +45,8 @@ class AppStore extends ChangeNotifier {
   static const _kSettings = 'settings';
   static const _kAutoImported = 'autoImportedLines';
   static const _kAutoReportedSkips = 'autoReportedSkips';
+  static const _kSyncMeta = 'syncMeta';
+  static const _kSyncTombs = 'syncTombs';
 
   /// 日付 → その日の予定
   final Map<String, List<Event>> _events = {};
@@ -56,6 +64,25 @@ class AppStore extends ChangeNotifier {
   Set<String> _autoReportedSkips = {};
 
   DateTime _selectedDate = dateOnly(DateTime.now());
+
+  // ---- 同期用の記録（store_sync.dart）
+  /// コレクション → ID → 更新時刻（ミリ秒）
+  final Map<String, Map<String, int>> _syncMeta = {};
+
+  /// コレクション → ID → 削除した時刻（削除済みの印）
+  final Map<String, Map<String, int>> _syncTombs = {};
+
+  /// コレクション → ID → 前回保存したときの中身（変化を見つけるため）
+  final Map<String, Map<String, String>> _syncSeen = {};
+
+  /// 同期の結果を当てはめている最中（このときの保存は「変更」と数えない）
+  bool _applyingSync = false;
+
+  /// 更新時刻に使う時計（テストで差し替える）
+  DateTime Function() clock = DateTime.now;
+
+  /// 同期の対象になるデータが変わったときに呼ばれる（少し後に同期するため）
+  VoidCallback? onDataChanged;
 
   /// 予定や通知設定が変わったときに呼ばれる（通知の再登録用）
   VoidCallback? onScheduleChanged;
@@ -86,6 +113,7 @@ class AppStore extends ChangeNotifier {
     if (st != null) _settings = AppSettings.fromJson(jsonDecode(st) as Map<String, dynamic>);
     _autoImported.addAll(_prefs.getStringList(_kAutoImported) ?? const []);
     _autoReportedSkips = (_prefs.getStringList(_kAutoReportedSkips) ?? const []).toSet();
+    _loadSyncMeta();
   }
 
   List<T> _decodeList<T>(String key, T Function(Map<String, dynamic>) f) {
@@ -97,10 +125,20 @@ class AppStore extends ChangeNotifier {
   void _saveEvents() {
     _events.removeWhere((_, v) => v.isEmpty);
     _prefs.setString(_kEvents, jsonEncode(_events.map((k, v) => MapEntry(k, v.map((e) => e.toJson()).toList()))));
+    _track(SyncCollections.events);
   }
 
-  void _saveList(String key, List<dynamic> list) =>
-      _prefs.setString(key, jsonEncode(list.map((e) => e.toJson()).toList()));
+  static const _collectionOfKey = {
+    _kHistory: SyncCollections.history,
+    _kTemplates: SyncCollections.templates,
+    _kGoals: SyncCollections.goals,
+    _kTodos: SyncCollections.todos,
+  };
+
+  void _saveList(String key, List<dynamic> list) {
+    _prefs.setString(key, jsonEncode(list.map((e) => e.toJson()).toList()));
+    _track(_collectionOfKey[key]!);
+  }
 
   /// 一括処理中は保存と通知をまとめて最後に1回だけ行う
   int _batchDepth = 0;
@@ -112,6 +150,12 @@ class AppStore extends ChangeNotifier {
       return;
     }
     _saveEvents();
+    notifyListeners();
+    onScheduleChanged?.call();
+  }
+
+  /// 同期の結果を当てはめたあとの再描画と通知の再登録
+  void _notifyAfterSync() {
     notifyListeners();
     onScheduleChanged?.call();
   }
@@ -286,6 +330,7 @@ class AppStore extends ChangeNotifier {
     if (added.isNotEmpty) {
       _autoImported.addAll(added);
       _prefs.setStringList(_kAutoImported, _autoImported.toList());
+      _track(SyncCollections.autoImported);
     }
 
     final byNo = {for (final l in fresh) l.lineNo: l};
@@ -445,6 +490,7 @@ class AppStore extends ChangeNotifier {
       _diary[date] = text;
     }
     _prefs.setString(_kDiary, jsonEncode(_diary));
+    _track(SyncCollections.diary);
     notifyListeners();
   }
 
@@ -529,6 +575,7 @@ class AppStore extends ChangeNotifier {
   void updateSettings(AppSettings s) {
     _settings = s;
     _prefs.setString(_kSettings, jsonEncode(s.toJson()));
+    _track(SyncCollections.settings);
     notifyListeners();
     onScheduleChanged?.call();
   }

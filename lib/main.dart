@@ -12,6 +12,7 @@ import 'screens/settings_screen.dart';
 import 'screens/totals_screen.dart';
 import 'screens/trends_screen.dart';
 import 'store.dart';
+import 'sync/sync_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,8 +30,11 @@ String resolveLanguage(String setting) {
 }
 
 class DayCircleApp extends StatefulWidget {
-  const DayCircleApp({super.key, required this.store, this.scheduleFetcher});
+  const DayCircleApp({super.key, required this.store, this.scheduleFetcher, this.sync});
   final AppStore store;
+
+  /// GitHub 同期（テスト用に差し替えられる）。null ならアプリの中で作る。
+  final SyncService? sync;
 
   /// 予定ファイルの読み込み方（テスト用に差し替えられる）。null なら Web 版だけ同じサイトから読む。
   final ScheduleFetcher? scheduleFetcher;
@@ -44,6 +48,7 @@ class _DayCircleAppState extends State<DayCircleApp> {
 
   final _messenger = GlobalKey<ScaffoldMessengerState>();
   late final AutoImporter _autoImporter;
+  late final SyncService _sync;
   late final AppLifecycleListener _lifecycle;
   late bool _autoImportOn;
 
@@ -53,17 +58,28 @@ class _DayCircleAppState extends State<DayCircleApp> {
     widget.store.onScheduleChanged = () => NotificationService.instance.scheduleRefresh(widget.store, _lang);
     NotificationService.instance.scheduleRefresh(widget.store, _lang);
 
-    // 予定ファイルの自動取り込み：起動時と、アプリに戻ってきたとき
+    // 同期：変更してから数秒後
+    _sync = widget.sync ?? SyncService(store: widget.store);
+    widget.store.onDataChanged = _sync.scheduleSoon;
+
+    // 起動時と、アプリに戻ってきたとき：先に同期（ほかの端末の「取り込み済み」を知るため）→ 予定ファイルの自動取り込み
     _autoImporter = AutoImporter(store: widget.store, fetch: widget.scheduleFetcher);
     _autoImportOn = widget.store.settings.autoImport;
-    _lifecycle = AppLifecycleListener(onResume: _autoImport, onShow: _autoImport);
+    _lifecycle = AppLifecycleListener(onResume: _onReturn, onShow: _onReturn);
     widget.store.addListener(_onStoreChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _autoImport(force: true));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onReturn(force: true));
+  }
+
+  Future<void> _onReturn({bool force = false}) async {
+    await _sync.sync(force: force); // 失敗しても端末のデータで続ける
+    if (mounted) await _autoImport(force: force);
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    widget.store.onDataChanged = null;
+    if (widget.sync == null) _sync.dispose();
     widget.store.removeListener(_onStoreChanged);
     super.dispose();
   }
@@ -99,19 +115,22 @@ class _DayCircleAppState extends State<DayCircleApp> {
         final lang = _lang;
         return StoreScope(
           store: widget.store,
-          child: L10nScope(
-            l10n: L10n(lang),
-            child: MaterialApp(
-              title: L10n(lang).t('appName'),
-              debugShowCheckedModeBanner: false,
-              scaffoldMessengerKey: _messenger,
-              theme: _theme(Brightness.light),
-              darkTheme: _theme(Brightness.dark),
-              locale: Locale(lang),
-              supportedLocales: [for (final c in supportedLanguageCodes) Locale(c)],
-              localizationsDelegates: GlobalMaterialLocalizations.delegates,
-              builder: (context, child) => L10nScope(l10n: L10n(lang), child: child!),
-              home: const RootShell(),
+          child: SyncScope(
+            sync: _sync,
+            child: L10nScope(
+              l10n: L10n(lang),
+              child: MaterialApp(
+                title: L10n(lang).t('appName'),
+                debugShowCheckedModeBanner: false,
+                scaffoldMessengerKey: _messenger,
+                theme: _theme(Brightness.light),
+                darkTheme: _theme(Brightness.dark),
+                locale: Locale(lang),
+                supportedLocales: [for (final c in supportedLanguageCodes) Locale(c)],
+                localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                builder: (context, child) => L10nScope(l10n: L10n(lang), child: child!),
+                home: const RootShell(),
+              ),
             ),
           ),
         );

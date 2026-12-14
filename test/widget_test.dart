@@ -8,11 +8,15 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:day_circle/sync/sync_service.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 Future<AppStore> _pump(
   WidgetTester tester, {
   Map<String, Object> prefs = const {},
   Future<String?> Function(Uri url)? scheduleFetcher,
+  http.Client Function()? syncClient,
 }) async {
   SharedPreferences.setMockInitialValues({'settings': '{"language":"ja"}', ...prefs});
   await initializeDateFormatting();
@@ -21,7 +25,8 @@ Future<AppStore> _pump(
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(DayCircleApp(store: store, scheduleFetcher: scheduleFetcher));
+  final sync = syncClient == null ? null : SyncService(store: store, clientFactory: syncClient);
+  await tester.pumpWidget(DayCircleApp(store: store, scheduleFetcher: scheduleFetcher, sync: sync));
   await tester.pumpAndSettle();
   return store;
 }
@@ -287,6 +292,79 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.settings.autoImport, isTrue);
       expect(calls, 1);
+    });
+  });
+
+  group('同期', () {
+    const token = 'test-token-123';
+
+    Future<void> openSync(WidgetTester tester) async {
+      await tester.tap(find.text('設定').last);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('syncNowButton')),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('「データ」に同期欄があり、トークンは伏せ字で、保存後は画面に出さない', (tester) async {
+      final sent = <http.Request>[];
+      final store = await _pump(
+        tester,
+        syncClient: () => MockClient((req) async {
+          sent.add(req);
+          return http.Response('{"message":"Not Found"}', 404);
+        }),
+      );
+      await openSync(tester);
+      expect(find.text('同期'), findsWidgets);
+      expect(find.text('まだ同期していません'), findsOneWidget);
+      // リポジトリ名は最初から入っている
+      expect(tester.widget<TextField>(find.byKey(const Key('syncRepoField'))).controller!.text, 'sou721/dayc-data');
+
+      final field = find.byKey(const Key('syncTokenField'));
+      expect(tester.widget<TextField>(field).obscureText, isTrue);
+      await tester.enterText(field, token);
+      await tester.pump();
+      expect(tester.widget<TextField>(field).obscureText, isTrue);
+
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const Key('syncSaveButton')));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pumpAndSettle();
+
+      expect(store.prefs.getString('syncToken'), token);
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      expect(find.text('設定済み（変更するときだけ入力）'), findsOneWidget);
+      expect(sent, isNotEmpty);
+      // リポジトリが無いのでエラーを表示する（トークンは出さない）
+      expect(find.byKey(const Key('syncError')), findsOneWidget);
+      expect(find.textContaining(token), findsNothing);
+      expect(find.textContaining('test-token'), findsNothing);
+      // 同期データにもトークンは入らない
+      expect(store.prefs.getString('events') ?? '', isNot(contains(token)));
+    });
+
+    testWidgets('トークンを削除できる', (tester) async {
+      final store = await _pump(
+        tester,
+        prefs: {'syncToken': token, 'syncRepo': 'owner/dayc-data'},
+        syncClient: () => MockClient((req) async => http.Response('', 500)),
+      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      await openSync(tester);
+      final clear = find.byKey(const Key('syncClearTokenButton'));
+      await tester.ensureVisible(clear);
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK').last);
+      await tester.pumpAndSettle();
+      expect(store.prefs.getString('syncToken'), isNull);
+      expect(find.byKey(const Key('syncClearTokenButton')), findsNothing);
     });
   });
 }
