@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:day_circle/store.dart';
 import 'package:day_circle/sync/github_client.dart';
@@ -519,5 +520,15 @@ void main() {
       expect(isValidRepoName('owner/..'), isFalse);
       expect(() => GitHubContentsClient(repo: 'bad', token: kToken), throwsA(isA<SyncException>()));
     });
+  });
+
+  test('ウィジェット（Scriptable）のテストで使うデータを、アプリが読める', () {
+    // test/scriptable/fixture_data.json はアプリの書き出し形式。両方で同じ形を読めることを確かめる
+    final data = decodeSyncText(File('test/scriptable/fixture_data.json').readAsStringSync());
+    final events = data['events']!;
+    expect(events.values.where((r) => !r.deleted).length, 9);
+    expect(events.values.where((r) => r.deleted).length, 1);
+    final first = events.values.firstWhere((r) => !r.deleted).d as Map;
+    expect(first.keys, containsAll(['id', 'date', 'title', 'colorHex', 'startMinute', 'endMinute']));
   });
 }

@@ -1,0 +1,212 @@
+{
+ "collections": {
+  "events": {
+   "1e03f810-f5fb-4d0f-b1c1-250d4f7a7c23": {
+    "d": {
+     "colorHex": "#4A90E2",
+     "date": "2026-12-17",
+     "endMinute": 720,
+     "id": "1e03f810-f5fb-4d0f-b1c1-250d4f7a7c23",
+     "notify": true,
+     "startMinute": 540,
+     "title": "勉強"
+    },
+    "u": 1797458760000
+   },
+   "20bfa057-713a-4a47-8e5c-d43030519b79": {
+    "d": {
+     "colorHex": "#5C6BC0",
+     "date": "2026-12-16",
+     "endMinute": 1440,
+     "id": "20bfa057-713a-4a47-8e5c-d43030519b79",
+     "notify": true,
+     "startMinute": 1380,
+     "title": "睡眠"
+    },
+    "u": 1797458520000
+   },
+   "4799824e-9a5f-4d60-bcbb-ccd3e96c2cf5": {
+    "d": {
+     "colorHex": "#66BB6A",
+     "date": "2026-12-17",
+     "endMinute": 945,
+     "id": "4799824e-9a5f-4d60-bcbb-ccd3e96c2cf5",
+     "notify": true,
+     "startMinute": 900,
+     "title": "散歩"
+    },
+    "u": 1797459000000
+   },
+   "518172f8-952d-49f0-9f60-2b761a444c54": {
+    "d": {
+     "colorHex": "#F06292",
+     "date": "2026-12-17",
+     "endMinute": 1170,
+     "id": "518172f8-952d-49f0-9f60-2b761a444c54",
+     "notify": true,
+     "startMinute": 1110,
+     "title": "夕ごはん"
+    },
+    "u": 1797459120000
+   },
+   "728106df-b32d-4d30-b805-132de40067a1": {
+    "d": {
+     "colorHex": "#FFB74D",
+     "date": "2026-12-17",
+     "endMinute": 450,
+     "id": "728106df-b32d-4d30-b805-132de40067a1",
+     "notify": true,
+     "startMinute": 420,
+     "title": "朝ごはん"
+    },
+    "u": 1797458640000
+   },
+   "7e50b05f-fdb8-4a15-adb0-0411e56503f9": {
+    "u": 1797459540000,
+    "x": 1
+   },
+   "99251f78-241a-48a5-ac46-a55302869726": {
+    "d": {
+     "colorHex": "#5C6BC0",
+     "date": "2026-12-17",
+     "endMinute": 1440,
+     "id": "99251f78-241a-48a5-ac46-a55302869726",
+     "notify": true,
+     "startMinute": 1380,
+     "title": "睡眠"
+    },
+    "u": 1797459360000
+   },
+   "a24d2cc4-81d8-419e-8a6b-ca8c0a3013df": {
+    "d": {
+     "colorHex": "#26A69A",
+     "date": "2026-12-17",
+     "endMinute": 1350,
+     "id": "a24d2cc4-81d8-419e-8a6b-ca8c0a3013df",
+     "notify": true,
+     "startMinute": 1260,
+     "title": "読書"
+    },
+    "u": 1797459240000
+   },
+   "dc5c9133-3508-46bc-9199-5c7147f98a13": {
+    "d": {
+     "colorHex": "#5C6BC0",
+     "date": "2026-12-17",
+     "endMinute": 420,
+     "id": "dc5c9133-3508-46bc-9199-5c7147f98a13",
+     "notify": true,
+     "startMinute": 0,
+     "title": "睡眠"
+    },
+    "u": 1797458520000
+   },
+   "e89f819e-f193-493d-9462-3d8b466744d8": {
+    "d": {
+     "colorHex": "#FF8A65",
+     "date": "2026-12-17",
+     "endMinute": 780,
+     "id": "e89f819e-f193-493d-9462-3d8b466744d8",
+     "notify": true,
+     "startMinute": 720,
+     "title": "昼ごはん"
+    },
+    "u": 1797458880000
+   }
+  },
+  "history": {
+   "勉強": {
+    "d": {
+     "colorHex": "#4A90E2",
+     "lastUsedAt": "2026-12-17T06:17:57.743706",
+     "title": "勉強"
+    },
+    "u": 1797458700000
+   },
+   "夕ごはん": {
+    "d": {
+     "colorHex": "#F06292",
+     "lastUsedAt": "2026-12-17T06:17:57.746270",
+     "title": "夕ごはん"
+    },
+    "u": 1797459060000
+   },
+   "散歩": {
+    "d": {
+     "colorHex": "#66BB6A",
+     "lastUsedAt": "2026-12-17T06:17:57.745271",
+     "title": "散歩"
+    },
+    "u": 1797458940000
+   },
+   "昼ごはん": {
+    "d": {
+     "colorHex": "#FF8A65",
+     "lastUsedAt": "2026-12-17T06:17:57.744393",
+     "title": "昼ごはん"
+    },
+    "u": 1797458820000
+   },
+   "朝ごはん": {
+    "d": {
+     "colorHex": "#FFB74D",
+     "lastUsedAt": "2026-12-17T06:17:57.742933",
+     "title": "朝ごはん"
+    },
+    "u": 1797458580000
+   },
+   "消した予定": {
+    "d": {
+     "colorHex": "#9E9E9E",
+     "lastUsedAt": "2026-12-17T06:17:57.751083",
+     "title": "消した予定"
+    },
+    "u": 1797459420000
+   },
+   "睡眠": {
+    "d": {
+     "colorHex": "#5C6BC0",
+     "lastUsedAt": "2026-12-17T06:17:57.749311",
+     "title": "睡眠"
+    },
+    "u": 1797459300000
+   },
+   "読書": {
+    "d": {
+     "colorHex": "#26A69A",
+     "lastUsedAt": "2026-12-17T06:17:57.747746",
+     "title": "読書"
+    },
+    "u": 1797459180000
+   }
+  },
+  "settings": {
+   "autoImport": {
+    "d": true,
+    "u": 0
+   },
+   "defaultColorHex": {
+    "d": "#4A90E2",
+    "u": 0
+   },
+   "eventNotify": {
+    "d": true,
+    "u": 0
+   },
+   "language": {
+    "d": "system",
+    "u": 0
+   },
+   "quoteNotify": {
+    "d": false,
+    "u": 0
+   },
+   "quoteNotifyMinute": {
+    "d": 420,
+    "u": 0
+   }
+  }
+ },
+ "format": "dayc-sync",
+ "version": 1
+}

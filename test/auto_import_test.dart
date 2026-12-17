@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:day_circle/auto_import.dart';
 import 'package:day_circle/models.dart';
+import 'package:day_circle/schedule_text.dart';
 import 'package:day_circle/store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,8 +72,9 @@ void main() {
       expect((r3.skipped, r3.shouldNotify), (2, true));
     });
 
-    test('説明行だけの docs/schedule.txt と web/schedule.txt は何も取り込まない', () {
-      for (final path in ['docs/schedule.txt', 'web/schedule.txt']) {
+    // docs/schedule.txt は実際の予定を書き足して使うので、雛形（web/schedule.txt）だけを確かめる
+    test('説明行だけの雛形 web/schedule.txt は何も取り込まない', () {
+      for (final path in ['web/schedule.txt']) {
         final text = File(path).readAsStringSync();
         expect(text.trim(), isNotEmpty, reason: path);
         for (final line in text.split('\n').where((l) => l.trim().isNotEmpty)) {
@@ -81,6 +83,12 @@ void main() {
         final r = store.autoImportText(text);
         expect((r.added, r.skipped, r.shouldNotify), (0, 0, false), reason: path);
       }
+    });
+
+    test('docs/schedule.txt は読める形で書かれている', () {
+      final text = File('docs/schedule.txt').readAsStringSync();
+      final r = parseScheduleText(text);
+      expect(r.skipped.where((s) => s.reason != SkipReason.overlap), isEmpty);
     });
   });
 

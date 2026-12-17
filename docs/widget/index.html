@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>まるっと一日 ウィジェットの入れ方</title>
+  <style>
+    :root {
+      --bg: #f7f8fc; --card: #ffffff; --fg: #1c1c1e; --sub: #5f6368; --line: #e3e5ec;
+      --accent: #3f7fd9; --on-accent: #ffffff; --code: #f1f3f8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #111318; --card: #1c1f26; --fg: #f2f2f7; --sub: #aeb2ba; --line: #2c313b; --accent: #8ab4f8; --on-accent: #0b1b33; --code: #15181e; }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--fg);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+    main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 22px; margin: 8px 0 4px; }
+    .lead { color: var(--sub); margin: 0 0 20px; font-size: 14px; }
+    ol { list-style: none; padding: 0; margin: 0; counter-reset: step; }
+    ol > li {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px 16px 14px 52px; margin-bottom: 12px; position: relative; counter-increment: step;
+    }
+    ol > li::before {
+      content: counter(step); position: absolute; left: 14px; top: 14px; width: 26px; height: 26px;
+      border-radius: 50%; background: var(--accent); color: var(--on-accent);
+      font-weight: 700; font-size: 14px; display: grid; place-items: center;
+    }
+    ol > li b { display: block; margin-bottom: 2px; }
+    ol > li p { margin: 4px 0 0; color: var(--sub); font-size: 14px; }
+    button {
+      appearance: none; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent);
+      font: inherit; font-weight: 700; padding: 10px 20px; margin-top: 10px; cursor: pointer;
+    }
+    button:disabled { opacity: .5; }
+    #status { display: block; font-size: 14px; color: var(--sub); margin-top: 4px; min-height: 1.4em; }
+    textarea {
+      width: 100%; height: 120px; margin-top: 10px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--code); color: var(--fg); font: 11px/1.4 ui-monospace, Menlo, monospace; padding: 8px;
+    }
+    .note { font-size: 13px; color: var(--sub); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
+    .note ul { margin: 4px 0 0; padding-left: 1.2em; }
+    .note li { margin: 4px 0; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ウィジェットの入れ方</h1>
+  <p class="lead">無料アプリ「Scriptable」を使って、今日の円グラフと、今・次の予定をホーム画面やロック画面に表示します。予定は同期用のリポジトリから読みます（先にアプリで同期を設定してください）。</p>
+
+  <ol>
+    <li>
+      <b>Scriptable を入れる</b>
+      <p>App Store で「Scriptable」（無料）を検索して入れます。</p>
+    </li>
+    <li>
+      <b>スクリプトをコピーする</b>
+      <button id="copy" disabled>スクリプトをコピー</button><span id="status">読み込み中…</span>
+      <textarea id="code" readonly aria-label="スクリプト"></textarea>
+    </li>
+    <li>
+      <b>Scriptable に貼り付ける</b>
+      <p>Scriptable を開き、右上の「＋」を押して貼り付けます。上の題名を「まるっと一日」に変えて「Done」を押します。</p>
+    </li>
+    <li>
+      <b>トークンを設定する</b>
+      <p>一覧の「まるっと一日」をタップ →「トークンを設定」→ 個人用アクセストークン（github_pat_…）を貼り付けて「保存」。「今日の予定：〇件」と出れば成功です。</p>
+    </li>
+    <li>
+      <b>ホーム画面に置く</b>
+      <p>ホーム画面の何もない所を長押し → 左上の「編集」→「ウィジェットを追加」→「Scriptable」→ 大きさを選んで追加。置いたウィジェットを長押し →「ウィジェットを編集」→ Script で「まるっと一日」を選びます。</p>
+    </li>
+    <li>
+      <b>ロック画面にも置ける</b>
+      <p>ロック画面を長押し →「カスタマイズ」→「ロック画面」→ ウィジェット欄 →「Scriptable」。円形（円グラフ）・長方形（今と次の予定）・時計の上の1行（次の予定）から選べます。</p>
+    </li>
+  </ol>
+
+  <div class="note">
+    <b>メモ</b>
+    <ul>
+      <li>トークンは iPhone のキーチェーンにだけ保存します。スクリプトの中には書きません。</li>
+      <li>ウィジェット用には、Contents を「Read-only」にした別のトークンを作るとより安全です（アプリ用のトークンでも動きます）。</li>
+      <li>ウィジェットの書き換えは iPhone が決めるので、数分〜十数分遅れることがあります。予定の始まり・終わりに合わせて描き直すよう頼んでいます。</li>
+      <li>電波がないときは、前回読み込んだ予定を表示します。</li>
+      <li>ウィジェットをタップすると Safari でアプリが開きます。</li>
+      <li>スクリプトを新しくしたいときは、もう一度コピーして貼り替えてください。</li>
+    </ul>
+  </div>
+  <p style="margin-top:20px"><a href="../">← まるっと一日に戻る</a></p>
+</main>
+<script>
+  const btn = document.getElementById('copy');
+  const area = document.getElementById('code');
+  const status = document.getElementById('status');
+  fetch('dayc-widget.js?t=' + Date.now(), { cache: 'no-store' })
+    .then((r) => { if (!r.ok) throw new Error(); return r.text(); })
+    .then((text) => { area.value = text; btn.disabled = false; status.textContent = ''; })
+    .catch(() => { status.textContent = '読み込めませんでした。ページを開き直してください。'; });
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(area.value);
+    } catch (_) {
+      area.focus();
+      area.select();
+      area.setSelectionRange(0, area.value.length);
+      document.execCommand('copy');
+    }
+    status.textContent = 'コピーしました';
+  });
+</script>
+</body>
+</html>

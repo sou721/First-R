@@ -39,7 +39,7 @@
 
 ## まだ実装していないもの
 
-- **ホーム画面・ロック画面ウィジェット**（仕様書 2-10 / 5-6）：iOS の WidgetKit（Swift）と Android の AppWidget のネイティブ実装が必要です。`home_widget` パッケージで円グラフの画像と予定一覧を共有する形を想定しています。
+- **アプリ版（iOS / Android）のネイティブのウィジェット**（仕様書 2-10 / 5-6）：WidgetKit（Swift）と AppWidget の実装が必要です。iPhone では代わりに Scriptable のウィジェットを使えます（下の「ウィジェット」）。
 - **日本語・英語以外の8言語**（中国語簡体・繁体、フランス語、ドイツ語、韓国語、ポルトガル語、ロシア語、スペイン語）：`lib/l10n.dart` の `_strings` に言語を追加し、`supportedLanguageCodes` に加えれば対応できます。
 - Apple Vision 向けの調整、アプリアイコン（Flutter の初期アイコンのまま）。
 - お問い合わせ先は仮のアドレス（`lib/screens/settings_screen.dart` の `kSupportEmail`）です。公開前に差し替えてください。
@@ -56,7 +56,7 @@ Web 版を `docs/` に書き出してあります。GitHub Pages で公開する
 - GitHub Pages は1つのリポジトリにつき1サイトです。別のブランチ（ケッペン気候区分クイズなど）を公開している場合、そのサイトはこのアプリに置き換わります。
 - 予定などのデータは、その端末のブラウザ内に保存されます。Safari で開いたときとホーム画面から開いたときでは保存場所が別になるため、ホーム画面に追加してからはホーム画面のアイコンから使ってください。
 - Web 版では通知は届きません（iOS / Android アプリ版で利用できます）。
-- アプリを直したら `tool/build_pages.sh` を実行して `docs/` を作り直し、コミットしてください。
+- アプリを直したら `tool/build_pages.sh` を実行して `docs/` を作り直し、コミットしてください。`docs/` に直接置いた `.txt`（`schedule.txt`、`morning.txt` など）は消えずに残ります。
 - 予定を自動で入れたいときは、GitHub 上で `docs/schedule.txt` を編集して1行1件で書き足します（例 `2026-12-14 07:00-07:30 朝ごはん`）。アプリを開いたとき・戻ったときに取り込まれます。`tool/build_pages.sh` を実行しても、このファイルの中身は消えません。
 
 ## 開発環境・実行方法
@@ -92,6 +92,16 @@ flutter test             # テスト（ロジック・保存処理・画面操�
 - 注意：GitHub Pages の `https://sou721.github.io/` の下にあるサイトはブラウザの保存領域を共有します。同じアカウントで公開しているほかのアプリからもトークンを読める状態なので、トークンは上の手順どおり `dayc-data` の Contents だけに絞ってください。使わなくなったら「トークンを削除」し、GitHub 側でも無効にしてください。
 - Safari で開いたときとホーム画面から開いたときは保存場所が別なので、ホーム画面のアイコンから開いて設定してください。
 
+## ウィジェット（iPhone・Scriptable）
+
+Web 版はウィジェットを持てないので、無料アプリ「Scriptable」で動くウィジェットを用意しました。同期用リポジトリの `data.json` を読み、今日の円グラフと、今・次の予定を表示します。
+
+- 入れ方のページ：`https://sou721.github.io/First-R/widget/`（Safari で開き「スクリプトをコピー」→ Scriptable に貼り付け → トークンを設定 → ホーム画面にウィジェットを追加）
+- 大きさ：ホーム画面の小・中・大、ロック画面の円形・長方形・1行
+- トークンは iPhone のキーチェーンにだけ保存します。電波がないときは前回読み込んだ予定を表示します。
+- 先にアプリで同期を設定しておく必要があります。
+- スクリプト本体は `web/widget/dayc-widget.js`。テストは `node --test test/scriptable/*.test.js`
+
 ## ファイル構成
 
 ```
@@ -104,6 +114,9 @@ lib/
   sync/records.dart        同期データの形とマージ（新しいほうを残す）
   sync/github_client.dart  GitHub contents API で data.json を読み書き
   sync/sync_service.dart   同期のタイミング・やり直し・端末だけの設定（トークン）
+web/widget/
+  dayc-widget.js           iPhone のウィジェット（Scriptable 用スクリプト）
+  index.html               ウィジェットの入れ方とスクリプトのコピー
   l10n.dart                画面の文字列（日本語・英語）
   notifications.dart       予定開始・名言のローカル通知
   palette.dart / quotes.dart
